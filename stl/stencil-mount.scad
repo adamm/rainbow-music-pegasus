@@ -1,4 +1,5 @@
 include <pcb.scad>;
+show_pcb = false;   // only the stencil mount, not the PCB mould
 
 margin_w = 30;
 margin_l = 30;
