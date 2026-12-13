@@ -97,7 +97,7 @@ module usb_port()    { box(-1.18 - port_len, -1.18, 0.67, 9.61, pcb_h, pcb_h + 3
 module switch_port() { box(-0.75 - port_len, 3.0, 12.0, 20.6, pcb_h, pcb_h + 4.705); }
 module mic_port() {
     translate([mic_x - port_len, mic_y, mic_z])
-        rotate([0, 90, 0]) cylinder(d=mic_d + 2*tol, h=port_len);
+        rotate([0, 90, 0]) cylinder(d=mic_d + 2*tol, h=port_len+8);
 }
 
 // A 4 mm hole through the middle of each LED pair (top and bottom LED)
