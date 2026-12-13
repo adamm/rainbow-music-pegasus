@@ -31,6 +31,8 @@ rgb_y = 4.5;
 rgb_z = 1;
 rgb_count = 12;
 rgb_pitch = 10;
+light_d = 4;        // see-through hole at the centre of each LED pair, where
+light_h = 10;       // Blender's point lights go; centred on the board
 
 // Microphone MK1 (9.7 mm x 5 mm can), lying in the notch at the top-left,
 // facing -x, centred in the board's thickness
@@ -98,14 +100,26 @@ module mic_port() {
         rotate([0, 90, 0]) cylinder(d=mic_d + 2*tol, h=port_len);
 }
 
+// A 4 mm hole through the middle of each LED pair (top and bottom LED)
+module light_holes() {
+    for (i = [0:rgb_count-1])
+        translate([rgb_x + i * rgb_pitch, rgb_y, pcb_h / 2])
+            cylinder(d=light_d, h=light_h, center=true);
+}
+
 module pcb_mould() {
-    translate([0, 0, -tol]) linear_extrude(height=pcb_h + 2*tol) offset(delta=tol) outline();
-    parts_top();
-    parts_bottom();
-    microphone();
-    usb_port();
-    switch_port();
-    mic_port();
+    difference() {
+        union() {
+            translate([0, 0, -tol]) linear_extrude(height=pcb_h + 2*tol) offset(delta=tol) outline();
+            parts_top();
+            parts_bottom();
+            microphone();
+            usb_port();
+            switch_port();
+            mic_port();
+        }
+        light_holes();
+    }
 }
 
 if (show_pcb)
