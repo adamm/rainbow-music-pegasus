@@ -33,7 +33,9 @@ up to 24 WS2812B RGB LEDs, and an MCP73831 battery charging circuit.  The full s
 
 ![PCB v1.1 Back](assets/pcb-back.png)
 
-![Rendering](assets/rendering.png)
+<video src="assets/rendering.mp4" controls autoplay loop muted playsinline width="100%">
+  <a href="assets/rendering.mp4">Rendering (MP4)</a>
+</video>
 
 ## History
 
