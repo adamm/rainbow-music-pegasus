@@ -50,6 +50,9 @@ port_len = 10;      // how far the USB, switch and mic channels run out past
 // Parts left out of the mould (not fitted inside the horse)
 mould_skip = ["J2"];   // programming header
 
+// LED pairs (0 = D1/D2) that get a light hole; a blank pair gets none
+lit_pairs = [0:rgb_count-1];
+
 show_pcb = true;    // set false after including this file to draw nothing
 
 module outline() {
@@ -102,7 +105,7 @@ module mic_port() {
 
 // A 4 mm hole through the middle of each LED pair (top and bottom LED)
 module light_holes() {
-    for (i = [0:rgb_count-1])
+    for (i = lit_pairs)
         translate([rgb_x + i * rgb_pitch, rgb_y, pcb_h / 2])
             cylinder(d=light_d, h=light_h, center=true);
 }
@@ -114,9 +117,9 @@ module pcb_mould() {
             parts_top();
             parts_bottom();
             microphone();
-            usb_port();
-            switch_port();
-            mic_port();
+            //usb_port();
+            //switch_port();
+            //mic_port();
         }
         light_holes();
     }
