@@ -51,6 +51,19 @@ so these are for the next revision.  Items are roughly in priority order.
       and CLK to GPIO20/21 and drop the J2 UART header.  Flashing and logs then
       go over the charging cable.
 - [ ] **EN reset delay:** C1 0.1 µF → 1 µF (Espressif recommends 10k + 1 µF).
+- [ ] **Read the LED-count jumpers (JP5–JP7) on one ADC pin** to free GPIO5–7.
+      Put R, 2R, 4R in series to ground (JP7, JP6, JP5 across them, so a
+      closed jumper shorts its resistor) under a pull-up R_top, plus about
+      100 nF on the pin.  R = 10k and R_top = 33k give 0–2.24 V, with every
+      level under the 12 dB ADC's 2.5 V limit, at least about 110 mV apart, and
+      at most about 100 µA.  Firmware reads it once in `config_init()` before
+      the mic starts (ADC1 oneshot), and decodes 7 − round(R_bot / R).
+  - Needs an ADC1 pin (GPIO0–4); ADC2 is unreliable on the C3.  GPIO2 is a
+    strapping pin that should be high at reset, so avoid it.
+  - Use GPIO1 and move the button (SW2) to GPIO5, which frees GPIO6–7.  Or
+    share GPIO1 with the button (a fixed resistor at the bottom of the ladder
+    so no code reads 0 V; pressed ≈ 0 V) to free all of GPIO5–7, but then the
+    button can only be read through ADC1, alongside the mic.
 
 ## Battery and charging
 
