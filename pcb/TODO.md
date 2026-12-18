@@ -51,19 +51,25 @@ so these are for the next revision.  Items are roughly in priority order.
       and CLK to GPIO20/21 and drop the J2 UART header.  Flashing and logs then
       go over the charging cable.
 - [ ] **EN reset delay:** C1 0.1 µF → 1 µF (Espressif recommends 10k + 1 µF).
-- [ ] **Read the LED-count jumpers (JP5–JP7) on one ADC pin** to free GPIO5–7.
-      Put R, 2R, 4R in series to ground (JP7, JP6, JP5 across them, so a
-      closed jumper shorts its resistor) under a pull-up R_top, plus about
-      100 nF on the pin.  R = 10k and R_top = 33k give 0–2.24 V, with every
-      level under the 12 dB ADC's 2.5 V limit, at least about 110 mV apart, and
-      at most about 100 µA.  Firmware reads it once in `config_init()` before
-      the mic starts (ADC1 oneshot), and decodes 7 − round(R_bot / R).
+- [ ] **Set the LED count with optional resistors on one ADC pin**, replacing
+      solder jumpers JP5–JP7, to free GPIO5–7.  Two resistors are always
+      fitted: R_top = 15k from 3.3 V to the pin, and R_mid = 39k from the pin
+      to ground.  Three optional ones go from the pin to ground, in parallel
+      with R_mid: R_2 = 39k (+2 LEDs), R_4 = 20k (+4) and R_8 = 10k (+8).
+      Fit one to add its LEDs.  Use 1% parts, plus about 100 nF on the pin.
+  - With none of the optional resistors fitted, R_mid holds the pin at 2.38 V
+    (10 LEDs) instead of 3.3 V, which is past the ADC's 2.5 V range at 12 dB.
+  - The 8 settings give 0.82–2.38 V, at least about 87 mV apart, and draw at
+    most about 165 µA.
+  - Firmware reads the pin once in `config_init()`, before the mic starts (ADC1
+    oneshot): R_bot = R_top × V / (3.3 − V), and the code (R_2 = 1, R_4 = 2,
+    R_8 = 4) is round(39k / R_bot − 1).  Cap the total at 24 LEDs, as now.
   - Needs an ADC1 pin (GPIO0–4); ADC2 is unreliable on the C3.  GPIO2 is a
     strapping pin that should be high at reset, so avoid it.
   - Use GPIO1 and move the button (SW2) to GPIO5, which frees GPIO6–7.  Or
-    share GPIO1 with the button (a fixed resistor at the bottom of the ladder
-    so no code reads 0 V; pressed ≈ 0 V) to free all of GPIO5–7, but then the
-    button can only be read through ADC1, alongside the mic.
+    share GPIO1 with the button (pressed ≈ 0 V, below every ladder level)
+    to free all of GPIO5–7, but then the button can only be read through
+    ADC1, alongside the mic.
 
 ## Battery and charging
 
