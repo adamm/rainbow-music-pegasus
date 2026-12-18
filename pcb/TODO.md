@@ -13,6 +13,12 @@ so these are for the next revision.  Items are roughly in priority order.
   - On USB, U3 drops about 1.3 V; at 400 mA that's about 0.5 W in a SOT-23,
     close to thermal shutdown.
   - WS2812Bs are rated for 3.5 V minimum, so blue and green are dim at 3.3 V.
+- [ ] **Add a level shifter on the LED data line** (e.g. 74AHCT1G125 powered
+      from the 5 V LED rail, with 0.1 µF beside it).  At 5 V a typical WS2812B
+      needs about 3.5 V for a high (0.7 × supply), but GPIO3 only reaches
+      3.3 V.
+  - Some newer WS2812B versions may accept 3.3 V data.  Check the datasheet of
+    the exact part before leaving the shifter out.
 - [ ] **The LED rail must turn fully off with SW1.**  An idle WS2812B draws
       roughly 0.5–1 mA, so 24 of them would draw 12–24 mA with the switch off
       (a 1200 mAh cell is flat in a few days).  SW1 only switches U3, so the
