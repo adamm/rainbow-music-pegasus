@@ -46,13 +46,21 @@ so these are for the next revision.  Items are roughly in priority order.
 
 ## MCU
 
-- [ ] **Program over USB-C.**  Use a 16-pin USB-C receptacle and wire D+/D−
-      to GPIO19/18 (the C3's built-in USB serial/JTAG).  Move the digipot's CS
-      and CLK to GPIO20/21 and drop the J2 UART header.  Flashing and logs then
-      go over the charging cable.
+- [ ] **Keep the J2 header, and add Wi-Fi updates in firmware.**  J2 is for the
+      first flash and for recovery, and USB-C stays power-only, so the digipot
+      stays on GPIO18/19.  Owners update over Wi-Fi: hold the button (SW2) at
+      power-on, join the horse's own network, and upload the new firmware from
+      a web page.
+  - Needs two app slots (OTA) with rollback, so a bad update falls back to the
+    old firmware.  `sdkconfig` has one slot and 2 MB of flash today.  Check that
+    the ESP32-C3-MINI-1 fitted has 4 MB.
+  - Flash the two-slot layout and update mode over J2 before giving a horse
+    away, since changing the layout later safely needs J2 again.
+  - Keep Wi-Fi off outside update mode, and the LEDs off or very dim in it.
+    Wi-Fi peaks at a few hundred mA, and U3's 500 mA is shared with the LEDs.
 - [ ] **EN reset delay:** C1 0.1 µF → 1 µF (Espressif recommends 10k + 1 µF).
 - [ ] **Set the LED count with optional resistors on one ADC pin**, replacing
-      solder jumpers JP5–JP7, to free GPIO5–7.  Two resistors are always
+      solder jumpers JP5–JP7, to free GPIO6–7.  Two resistors are always
       fitted: R_top = 15k from 3.3 V to the pin, and R_mid = 39k from the pin
       to ground.  Three optional ones go from the pin to ground, in parallel
       with R_mid: R_2 = 39k (+2 LEDs), R_4 = 20k (+4) and R_8 = 10k (+8).
@@ -66,10 +74,7 @@ so these are for the next revision.  Items are roughly in priority order.
     R_8 = 4) is round(39k / R_bot − 1).  Cap the total at 24 LEDs, as now.
   - Needs an ADC1 pin (GPIO0–4); ADC2 is unreliable on the C3.  GPIO2 is a
     strapping pin that should be high at reset, so avoid it.
-  - Use GPIO1 and move the button (SW2) to GPIO5, which frees GPIO6–7.  Or
-    share GPIO1 with the button (pressed ≈ 0 V, below every ladder level)
-    to free all of GPIO5–7, but then the button can only be read through
-    ADC1, alongside the mic.
+  - Put it on GPIO1, and move the button (SW2) from GPIO1 to GPIO5.
 
 ## Battery and charging
 
