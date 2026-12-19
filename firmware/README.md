@@ -216,10 +216,10 @@ wiper code (0 to 255) directly as the sensitivity.
 After every frame's FFT, `main.c` looks at the loudest bin the LEDs show and
 tells `mic_sensitivity_update()` whether the frame was too loud or too quiet:
 
-- If the brightest LED stays at full brightness, or the samples keep clipping
-  near the ADC rails, for 50 ms, the sensitivity drops by a quarter (about
+- If the loudest bin stays at full scale (`FFT_FULL_SCALE_MV`), or the samples
+  keep clipping near the ADC rails, for 50 ms, the sensitivity drops by a quarter (about
   -2.5 dB).
-- If the loudest bin stays under a quarter of full brightness for 200 ms, the
+- If the loudest bin stays under a quarter of full scale for 200 ms, the
   sensitivity rises by an eighth (about +1 dB).
 
 The steps repeat while the condition lasts, so after moving to a louder or
@@ -227,8 +227,11 @@ quieter room the lights recover within a few seconds.
 
 Each FFT bin is converted to millivolts at the ADC, so the LEDs behave the same
 whatever the frame size.  Bins under `FFT_NOISE_FLOOR_MV` in `main.c` are
-always dark, and bins at `FFT_FULL_SCALE_MV` light at full brightness.
-Raising full scale makes the sensitivity settle higher, using more of the
+always dark.  The quietest sound that shows lights its LED at half brightness
+(`LED_MIN_BRIGHTNESS`), and the LED reaches full brightness half of the way
+(`LED_FULL_AT`) from there to `FFT_FULL_SCALE_MV`.  Lower `LED_FULL_AT` to make
+full brightness easier to reach.  Once the sound stops, the LED fades out from
+there to dark.  Raising full scale makes the sensitivity settle higher, using more of the
 ADC's range, as long as the signal doesn't clip.  The clipping limits and hold
 times are `#define`s at the top of `mic.c`.
 
@@ -247,13 +250,13 @@ and follows a crowd as it grows or thins.
   they stand out.
 - Noise in a bin jumps around from frame to frame, and gets 12 dB over its
   quietest quarter in 1 to 2% of frames.  So a steady crowd still lights an
-  LED dimly now and then.
+  LED now and then, at half brightness or more.
 - Anything that doesn't change is learned too, so a note held 20 dB over the
   threshold fades out in about 20 seconds.  The light show follows beats and
   changes more than steady sound.
-- A bin's brightness runs from its threshold up to full scale, so music over
-  a noisy room can still reach full brightness.  Beats 12 dB over a crowd's
-  average level show at about a quarter of full brightness.
+- A bin's brightness runs from half at its threshold to full half of the way
+  from there to full scale, so music over a noisy room can still reach full
+  brightness.
 - In a quiet room the floor falls until the threshold is `FFT_NOISE_FLOOR_MV`,
   and stops there, so hiss stays dark and a new crowd is learned from there.
 - During the 3-second settling period the floor learns 15 times faster, so it

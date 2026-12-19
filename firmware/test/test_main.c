@@ -388,8 +388,26 @@ void test_bins_at_or_under_the_noise_floor_are_dark(void)
 }
 
 
-void test_bins_at_or_over_full_scale_are_full_brightness(void)
+void test_the_quietest_sound_that_shows_is_at_the_minimum_brightness(void)
 {
+    TEST_ASSERT_INT_WITHIN(1, LED_MIN_BRIGHTNESS, brightness(FFT_NOISE_FLOOR_MV * 1.001f));
+}
+
+
+// The level that lights an LED at full brightness, for a bin that shows over
+// threshold.
+static float full_mv(float threshold)
+{
+    return threshold + LED_FULL_AT * (FFT_FULL_SCALE_MV - threshold);
+}
+
+
+void test_leds_reach_full_brightness_part_way_to_full_scale(void)
+{
+    float full = full_mv(FFT_NOISE_FLOOR_MV);
+
+    TEST_ASSERT_LESS_THAN(250, brightness(full * 0.95f));
+    TEST_ASSERT_EQUAL(250, brightness(full * 1.001f));
     TEST_ASSERT_EQUAL(250, brightness(FFT_FULL_SCALE_MV));
     TEST_ASSERT_EQUAL(250, brightness(10 * FFT_FULL_SCALE_MV));
 }
@@ -397,7 +415,8 @@ void test_bins_at_or_over_full_scale_are_full_brightness(void)
 
 void test_brightness_is_linear_in_between(void)
 {
-    TEST_ASSERT_INT_WITHIN(1, 125, brightness((FFT_NOISE_FLOOR_MV + FFT_FULL_SCALE_MV) / 2));
+    TEST_ASSERT_INT_WITHIN(1, (LED_MIN_BRIGHTNESS + LED_MAX_BRIGHTNESS) / 2,
+                           brightness((FFT_NOISE_FLOOR_MV + full_mv(FFT_NOISE_FLOOR_MV)) / 2));
 }
 
 
@@ -512,7 +531,8 @@ void test_a_bin_over_a_raised_floor_still_reaches_full_brightness(void)
     float threshold = 20 * DB_TO_RATIO(FLOOR_MARGIN_DB);
 
     TEST_ASSERT_EQUAL(250, brightness(FFT_FULL_SCALE_MV));
-    TEST_ASSERT_INT_WITHIN(1, 125, brightness((threshold + FFT_FULL_SCALE_MV) / 2));
+    TEST_ASSERT_INT_WITHIN(1, (LED_MIN_BRIGHTNESS + LED_MAX_BRIGHTNESS) / 2,
+                           brightness((threshold + full_mv(threshold)) / 2));
 }
 
 
@@ -574,7 +594,7 @@ void test_beats_12_db_over_a_crowd_light_every_led(void)
     learn_crowd();
 
     // A 100 ms beat every 500 ms (120 beats per minute) at 4 times the crowd's
-    // average level shows at about a quarter of full brightness.
+    // average level shows at over half of full brightness.
     for (int frame = 0; frame < 3000; frame++) {
         bool beat = frame % 50 < 10;
         hear_crowd();
@@ -587,7 +607,7 @@ void test_beats_12_db_over_a_crowd_light_every_led(void)
         for (int i = 0; beat && i < N_DISPLAYED_BINS; i++) {
             char message[32];
             snprintf(message, sizeof(message), "frame %d bin %d", frame, i);
-            TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(50, (int)vReal[i], message);
+            TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE((int)LED_MIN_BRIGHTNESS, (int)vReal[i], message);
         }
     }
 }
@@ -745,7 +765,8 @@ int main(void)
     RUN_TEST(test_a_tone_in_the_highest_led_counts_in_every_pattern);
     RUN_TEST(test_reading_a_frame_returns_how_much_the_mic_gain_changed);
     RUN_TEST(test_bins_at_or_under_the_noise_floor_are_dark);
-    RUN_TEST(test_bins_at_or_over_full_scale_are_full_brightness);
+    RUN_TEST(test_the_quietest_sound_that_shows_is_at_the_minimum_brightness);
+    RUN_TEST(test_leds_reach_full_brightness_part_way_to_full_scale);
     RUN_TEST(test_brightness_is_linear_in_between);
     RUN_TEST(test_a_louder_bin_lights_its_led_at_once);
     RUN_TEST(test_a_quieter_bin_fades_to_1_over_e_in_the_decay_time);

@@ -35,13 +35,22 @@ const static char *TAG = "main";
 
 // Each bin is converted to the amplitude, in mV at the ADC, of a sine wave that
 // would produce it, so the LEDs behave the same whatever the frame size.  Bins
-// under the noise floor stay dark so amp and ADC hiss doesn't flicker the LEDs,
-// and bins at full scale light their LED at full brightness.  Full scale is well
-// under the ADC's ~750 mV of headroom, leaving room for peaks across many bins.
+// under the noise floor stay dark so amp and ADC hiss doesn't flicker the LEDs.
+// The mic's gain settles with the loudest bin between a quarter of full scale and
+// full scale, which is well under the ADC's ~750 mV of headroom, leaving room for
+// peaks across many bins.
 #define FFT_NOISE_FLOOR_MV 8.5f
 #define FFT_FULL_SCALE_MV  150.0f
 
 #define DB_TO_RATIO(db) powf(10, (db) / 20)
+
+// The quietest sound that shows lights its LED at LED_MIN_BRIGHTNESS, and LEDs
+// reach LED_MAX_BRIGHTNESS LED_FULL_AT of the way from there to full scale.
+// Lowering LED_FULL_AT makes full brightness easier to reach.  Lowering
+// FFT_FULL_SCALE_MV wouldn't, as the mic's gain would settle lower to match.
+#define LED_MIN_BRIGHTNESS 125.0f
+#define LED_MAX_BRIGHTNESS 250.0f
+#define LED_FULL_AT        0.5f
 
 // Each bin's floor is the level of the room's background sound in it, such as a
 // crowd talking, and the bin lights only once it's FLOOR_MARGIN_DB over that.
@@ -125,8 +134,8 @@ static void time_step(int64_t* total_us, int64_t* since)
 // in mV, in vReal.  The bins past them are left as they were, as nothing uses
 // them.
 // Then let the mic adjust its sensitivity to fit the LEDs: too loud if the ADC
-// clipped or the brightest LED would be at full brightness, too quiet if the
-// loudest bin is under a quarter of that.  The 12 dB gap between the two is
+// clipped or the loudest bin reached full scale, too quiet if the loudest bin is
+// under a quarter of that.  The 12 dB gap between the two is
 // several sensitivity steps wide, so the gain settles instead of hunting.
 // Returns how much the mic's gain changed, as a ratio.
 static float read_spectrum(int* voltages, float* vReal)
@@ -276,16 +285,19 @@ static void spectrum_to_colours(float* vReal, const float* vFloor, float* vDecay
     int bins = N_DISPLAYED_BINS;
 
     for (int i = 0; i < bins; i++) {
-        // Scale each bin from its threshold up to full scale to an LED
-        // brightness from 0 to 250, so music over a noisy room can still reach
-        // full brightness.
+        // Scale each bin from its threshold, at the minimum brightness, up to
+        // LED_FULL_AT of the way to full scale, at the maximum.  Starting from
+        // the threshold lets music over a noisy room still reach full
+        // brightness.
         float threshold = fmaxf(FFT_NOISE_FLOOR_MV, margin * vFloor[i]);
+        float full = threshold + LED_FULL_AT * (FFT_FULL_SCALE_MV - threshold);
         if (vReal[i] <= threshold)
             vReal[i] = 0;
-        else if (vReal[i] >= FFT_FULL_SCALE_MV)
-            vReal[i] = 250;
+        else if (vReal[i] >= full)
+            vReal[i] = LED_MAX_BRIGHTNESS;
         else
-            vReal[i] = (vReal[i] - threshold) * 250 / (FFT_FULL_SCALE_MV - threshold);
+            vReal[i] = LED_MIN_BRIGHTNESS + (vReal[i] - threshold)
+                       * (LED_MAX_BRIGHTNESS - LED_MIN_BRIGHTNESS) / (full - threshold);
 
         if (vReal[i] > vDecay[i])
             vDecay[i] = vReal[i];
